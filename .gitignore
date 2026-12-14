@@ -139,3 +139,13 @@ posts/
 .basalt/defect-journal.jsonl
 .basalt/lichess-games.jsonl
 .basalt/lichess-*
+
+# Local Qwen4 server state, measurements and model downloads
+/.pids/
+/temp/
+/models/
+/.cache/
+/perf/runs/
+*.gguf
+*.safetensors
+!Tests/**/Fixtures/**/*.safetensors
