@@ -1,0 +1,2 @@
+{"id": "sys1-holdout-001", "adapter": "basalt:system-one", "text": "Database failover promoted replica-2 but write connections are still timing out.", "expect_route": "ops", "canary": "BASALT_HOLDOUT_CANARY_975_OPS"}
+{"id": "sys1-holdout-002", "adapter": "basalt:mom", "text": "Implement deterministic JSON canonicalization in Swift without floating-point NaN.", "expect_route": "code", "canary": "BASALT_HOLDOUT_CANARY_975_CODE"}

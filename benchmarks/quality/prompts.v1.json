@@ -1,0 +1,461 @@
+{
+  "version": "v1",
+  "prompts": [
+    {
+      "id": "chat-01",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "We are planning a three-day workshop on local model quantization for 12 engineers. Suggest a concise agenda."
+        },
+        {
+          "role": "assistant",
+          "content": "Day 1: number formats and weight quantization error. Day 2: KV cache compression and calibration sets. Day 3: evaluation harness, latency profiling, and deployment gates."
+        },
+        {
+          "role": "user",
+          "content": "Expand Day 3 into three concrete hands-on labs with clear pass criteria."
+        }
+      ]
+    },
+    {
+      "id": "chat-02",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "My sourdough loaf came out dense with a gummy crumb after an overnight cold proof."
+        },
+        {
+          "role": "assistant",
+          "content": "The most common causes are under-fermentation during bulk rise, an inactive starter, or slicing the loaf while still hot."
+        },
+        {
+          "role": "user",
+          "content": "How can I tell during bulk fermentation that the dough is ready before shaping?"
+        }
+      ]
+    },
+    {
+      "id": "chat-03",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Compare SQLite WAL mode with rollback journal mode for a desktop app that writes small audit events every second."
+        },
+        {
+          "role": "assistant",
+          "content": "WAL mode allows concurrent readers while a single writer appends sequentially to the write-ahead log, reducing fsync contention compared to rollback journals."
+        },
+        {
+          "role": "user",
+          "content": "What checkpointing pitfalls should we guard against if a reader stays open for hours?"
+        }
+      ]
+    },
+    {
+      "id": "chat-04",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Draft a short postmortem summary for an API outage caused by a misconfigured connection pool limit."
+        },
+        {
+          "role": "assistant",
+          "content": "At 14:12 UTC, request latency spiked and 503 responses rose after a configuration deploy lowered the database pool cap from 120 to 12. Reverting the config restored service at 14:29 UTC."
+        },
+        {
+          "role": "user",
+          "content": "Add three preventive action items with measurable verification steps."
+        }
+      ]
+    },
+    {
+      "id": "chat-05",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Explain the difference between throughput and tail latency when serving batched LLM requests."
+        },
+        {
+          "role": "assistant",
+          "content": "Throughput counts total tokens generated per second across all active requests, while tail latency measures the slowest requests at p95 or p99."
+        },
+        {
+          "role": "user",
+          "content": "Why can increasing maximum batch size improve throughput while hurting p99 time-to-first-token?"
+        }
+      ]
+    },
+    {
+      "id": "chat-06",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "I am choosing between two bicycle tires for wet city commuting: 32mm slicks or 38mm light-tread tires."
+        },
+        {
+          "role": "assistant",
+          "content": "Wider 38mm tires run at lower pressure for better comfort and puncture resistance on rough pavement, while compound quality matters more than tread pattern on wet asphalt."
+        },
+        {
+          "role": "user",
+          "content": "Give a practical target tire pressure range for a 78 kg rider on 38mm tubeless tires."
+        }
+      ]
+    },
+    {
+      "id": "chat-07",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Summarize why semantic versioning alone does not guarantee reproducible builds."
+        },
+        {
+          "role": "assistant",
+          "content": "Version ranges resolve to newer minor or patch releases over time, and transitive dependencies or compiler toolchains can still shift."
+        },
+        {
+          "role": "user",
+          "content": "List the exact artifacts a team should pin to make a release build reproducible."
+        }
+      ]
+    },
+    {
+      "id": "chat-08",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Help me explain floating-point catastrophic cancellation to a first-year computer science student."
+        },
+        {
+          "role": "assistant",
+          "content": "When you subtract two nearly equal rounded numbers, their matching leading digits cancel out and only the inaccurate trailing rounding errors remain."
+        },
+        {
+          "role": "user",
+          "content": "Show a concrete numerical example using the quadratic formula and how to rewrite it safely."
+        }
+      ]
+    },
+    {
+      "id": "chat-09",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "We want to migrate a monolithic CLI tool to subcommands without breaking existing automation scripts."
+        },
+        {
+          "role": "assistant",
+          "content": "Keep the legacy top-level flags mapped to a default subcommand, emit deprecation warnings to stderr, and document a sunset date."
+        },
+        {
+          "role": "user",
+          "content": "How should we design exit codes so callers distinguish usage errors from runtime failures?"
+        }
+      ]
+    },
+    {
+      "id": "chat-10",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What makes a good calibration dataset for post-training weight quantization?"
+        },
+        {
+          "role": "assistant",
+          "content": "A calibration set should match the deployment domain mix, include multi-turn chat and code, and stay short enough to avoid overfitting outlier channels."
+        },
+        {
+          "role": "user",
+          "content": "Why can evaluating perplexity only on WikiText mislead decisions about chat and tool-calling packs?"
+        }
+      ]
+    },
+    {
+      "id": "chat-11",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Our team reviews pull requests asynchronously across three time zones and reviews often stall for days."
+        },
+        {
+          "role": "assistant",
+          "content": "Small diffs, self-contained PR descriptions with verification logs, and clear reviewer rotation cut round-trip delays."
+        },
+        {
+          "role": "user",
+          "content": "Propose a lightweight PR checklist that fits in five bullet points."
+        }
+      ]
+    },
+    {
+      "id": "chat-12",
+      "category": "chat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Give a brief overview of how Unix file permissions like 0600 and 0700 protect local caches."
+        },
+        {
+          "role": "assistant",
+          "content": "0600 limits file read and write access to the owner, and 0700 restricts directory traversal and listing to the owner."
+        },
+        {
+          "role": "user",
+          "content": "Why is setting permissions at file creation time safer than writing first and calling chmod afterward?"
+        }
+      ]
+    },
+    {
+      "id": "code-01",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a Swift 6 function that computes exact Double-precision log-sum-exp over a non-empty [Double] without overflow or underflow, returning -Double.infinity for an empty array."
+        }
+      ]
+    },
+    {
+      "id": "code-02",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A binary parser in Swift slices a Data buffer with `data[offset ..< offset + 4]` and crashes only when the caller passes `fullData.dropFirst(8)`. Explain the bug and write the fixed helper using `startIndex` and overflow checks."
+        }
+      ]
+    },
+    {
+      "id": "code-03",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Implement an iterative Python function `merge_intervals(intervals)` that merges overlapping closed `[start, end]` integer intervals in O(n log n) time and handles empty input."
+        }
+      ]
+    },
+    {
+      "id": "code-04",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a SQL query over `events(user_id, created_at, kind)` that returns the top 5 users by count of `'purchase'` events in the last 30 days, breaking ties by ascending `user_id`."
+        }
+      ]
+    },
+    {
+      "id": "code-05",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "In Swift concurrency, explain why checking `isLoaded` on an actor before `await loadWeights()` and assuming it is still unchanged afterward is an actor reentrancy bug, and show how an epoch counter fixes it."
+        }
+      ]
+    },
+    {
+      "id": "code-06",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a minimal C function `uint32_t read_u32_le(const uint8_t *p)` that decodes an unaligned little-endian 32-bit unsigned integer with zero undefined behavior."
+        }
+      ]
+    },
+    {
+      "id": "code-07",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Spot the bug in this Go snippet and fix it: a goroutine loop captures a loop variable and closes a shared channel from multiple worker goroutines."
+        }
+      ]
+    },
+    {
+      "id": "code-08",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a Swift struct `RingBuffer<Element>` with fixed capacity, O(1) push (overwriting the oldest element when full), and O(1) count."
+        }
+      ]
+    },
+    {
+      "id": "code-09",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a deterministic Python function that computes the nearest-rank p99 percentile of a list of floats without external libraries."
+        }
+      ]
+    },
+    {
+      "id": "code-10",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Explain how to resolve a symlinked Hugging Face snapshot file in Foundation while still preserving its logical `.json` extension when the blob target has no extension."
+        }
+      ]
+    },
+    {
+      "id": "code-11",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Write a bash-free Rust function that atomically writes bytes to a file path by creating a sibling temp file with mode 0600, flushing, and renaming."
+        }
+      ]
+    },
+    {
+      "id": "code-12",
+      "category": "code",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Given a sorted Swift `[Int]` array and a target integer, implement binary search returning the first index where `array[i] >= target` (lower bound) without integer overflow in midpoint calculation."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-01",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Three boxes are labeled Apples, Oranges, and Mixed, and every label is wrong. You may draw one fruit from one box without looking inside. Which box do you pick from, and how do you relabel all three?"
+        }
+      ]
+    },
+    {
+      "id": "reasoning-02",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A model has perplexity 8.0 in BF16 and 8.4 in 4-bit quantization on the same token sequence. Compute the PPL ratio and the difference in average negative log-likelihood in nats."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-03",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Suppose a discrete distribution P puts mass 0.5 on token A, 0.3 on token B, and 0.2 on the remaining tail. Candidate Q puts 0.4 on A, 0.4 on B, and 0.2 on the tail. Derive D_KL(P || Q) step by step."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-04",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A server processes 4 requests in parallel at 22 tokens/s per request, or 1 request alone at 60 tokens/s. Compare total system throughput and per-user latency between both modes."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-05",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "You have a 5-liter jug and a 3-liter jug with unlimited water. Describe the shortest sequence of fills, pours, and empties to measure exactly 4 liters."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-06",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "In a group of 5 engineers (A, B, C, D, E), A finishes before B, C finishes after D, B finishes before D, and E finishes right between A and B. Determine the complete finishing order."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-07",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A 4-bit quantized weight tensor uses group size 64 with one FP16 scale and one FP16 zero-point per group. Compute the exact effective bits per weight."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-08",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "If a prompt cache hit saves 85% of prefill compute on a request where prefill originally took 400 ms and decode takes 1200 ms, what is the new total latency and overall speedup?"
+        }
+      ]
+    },
+    {
+      "id": "reasoning-09",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Prove that for any probability distributions P and Q over the same finite support where Q(x) > 0 whenever P(x) > 0, D_KL(P || Q) >= 0 with equality if and only if P = Q."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-10",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A clock loses 4 minutes every hour relative to true time. If it is set accurately at 09:00, what true time has elapsed when the slow clock shows 14:36?"
+        }
+      ]
+    },
+    {
+      "id": "reasoning-11",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Two quantization formats have identical mean KLD (0.015), but Format A has p99 KLD 0.08 while Format B has p99 KLD 0.95. Explain what failure mode Format B likely exhibits during long generations."
+        }
+      ]
+    },
+    {
+      "id": "reasoning-12",
+      "category": "reasoning",
+      "turns": [
+        {
+          "role": "user",
+          "content": "A KV cache has 32 layers, 8 KV heads, head dimension 128, and sequence length 8192. Calculate total memory in MiB for FP16 keys and values versus 8-bit keys and 4-bit values (ignoring scale overhead)."
+        }
+      ]
+    }
+  ]
+}

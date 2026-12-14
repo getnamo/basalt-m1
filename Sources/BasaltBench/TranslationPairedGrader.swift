@@ -1,0 +1,4 @@
+import BasaltCore
+
+public typealias TranslationPairedEvaluation = BasaltCore.TranslationPairedEvaluation
+public typealias TranslationPairedGrader = BasaltCore.TranslationPairedGrader

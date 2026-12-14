@@ -1,0 +1,13 @@
+version: 1
+name: evolve-system-one
+memory: auto
+models:
+  chat:
+    source: mlx-community/gemma-4-26B-A4B-it-4bit
+pipeline:
+  decide:
+    cascade: [chat]
+    abstain_below: 0.75
+  answer:
+    routes:
+      - model: chat

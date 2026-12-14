@@ -1,0 +1,141 @@
+# Build artifacts
+.build/
+*.xcodeproj
+*.xcworkspace
+.swiftpm/
+
+# Dependencies
+Packages/
+.package.resolved
+
+# IDE
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Test artifacts
+.coverage
+*.profdata
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# AI assistant files
+.claude/*
+!.claude/skills/
+CLAUDE.local.md
+.gemini.md
+
+# Test files
+test_*.swift
+
+# Compiled Metal libraries
+*.metallib
+*.metallib.partial
+
+# Working notes/plans
+PLAN.md
+TEST.md
+REVIEW.md
+WRAPPER_INFO.md
+
+# Model cache (optional)
+# ~/.cache/huggingface/
+
+# Benchmark results
+benchmark_*.json
+context_latency.json
+res_*.json
+arc_benchmark_results_*.json
+arc_benchmark_results_*.md
+
+# Server artifacts
+server_*.log
+
+# Scripts
+run_*.sh
+
+# Node.js files (not applicable to Swift project)
+package.json
+package-lock.json
+
+# One-off utility scripts
+rename.py
+rename_script.py
+gen_checklists.py
+
+# Archive directory (task history, plans, reviews)
+.archive/
+archive/
+.history/
+history/
+
+# Sensitive data
+*.env
+.env.*
+secrets/
+credentials/
+telegram.json
+api_keys.json
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+auth.sqlite3
+
+# Documentation build artifacts
+docs-output/
+docs-static/
+.docc/
+
+# Temporary files
+/tmp/
+.opencli/
+
+# ── Open-source hygiene (added at v0.1.0) ───────────────────────────────────
+# Assistant/tooling config — local to a contributor's machine
+GEMINI.md
+.gemini/
+Swift-Agent-Skills/
+
+# Internal planning docs and generated checklists
+docs/EPIC_*.md
+docs/ROADMAP_EPIC_*.md
+docs/BA_SUMMARY_*.md
+docs/BUG_EPIC.md
+docs/GEMMA_FIX_EPIC.md
+docs/specs/checklist*.md
+PROTOCOL_TEST.md
+
+# Third-party ARC-AGI corpus — fetched, not vendored (see benchmarks/arc-agi/ARC_AGI.md)
+benchmarks/arc-agi/dataset/
+__pycache__/
+*.pyc
+
+# Benchmark outputs
+results/
+
+# Scratch scripts and one-off experiments
+Gemma4Modelfile
+*_temp.swift
+gemma.swift
+test_server.py
+test_large_models.sh
+
+# Local marketing drafts, never committed
+posts/
+
+# Local audit/fix defect journal (never committed or pushed)
+.basalt/defect-journal/
+.basalt/defect-journal.jsonl
+.basalt/lichess-games.jsonl
+.basalt/lichess-*

@@ -1,0 +1,57 @@
+{
+  "schema": "lab-evaluation-input/3",
+  "seed_root": "seed",
+  "policy": {
+    "version": 1,
+    "dependency_paths": [],
+    "excludes": [],
+    "writable_paths": [
+      "skills/**",
+      "prompts/**"
+    ]
+  },
+  "target": {
+    "base_url": "lab:auto",
+    "contract_digest": "lab:auto",
+    "max_response_bytes": 65536,
+    "seed_mode": "none",
+    "settings_hash": "lab:auto"
+  },
+  "corpus": {
+    "path": "splits/holdout.jsonl"
+  },
+  "environment": {
+    "kind": "static",
+    "input_text_key": "text"
+  },
+  "scorer": {
+    "kind": "subprocess",
+    "argv": [
+      "lab:auto",
+      "score.py"
+    ],
+    "cwd": "scorer",
+    "dependency_paths": [],
+    "allowed_env": [],
+    "timeout_seconds": 30
+  },
+  "evaluation_set_id": "basalt-system-one-holdout",
+  "metric_plan": {
+    "primary": "score"
+  },
+  "defaults": {
+    "repeat_seeds": [
+      null
+    ],
+    "max_turns": 1,
+    "timeout_seconds": 120,
+    "max_failed_turns": 1,
+    "call_retries": {
+      "max_attempts": 3,
+      "turn_max_attempts": 2
+    },
+    "sample_retries": 3,
+    "min_coverage": 0.95,
+    "max_consecutive_unmeasured": 3
+  }
+}

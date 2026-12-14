@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "basalt-export"
+version = "0.1.0"
+description = "Offline traced graph exporter and fusion pass for Basalt RFC-001 .bslt DeclarativeIR"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+torch = ["torch>=2.4"]
+
+[project.scripts]
+basalt-export = "basalt_export.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["basalt_export*"]

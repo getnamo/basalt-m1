@@ -1,0 +1,15 @@
+[project]
+name = "basalt-evolution-target"
+version = "0.1.0"
+description = "Thin sb-ai-lab/evolution target adapter for basalt compose systems"
+requires-python = ">=3.11.4"
+dependencies = []
+
+[project.optional-dependencies]
+evolution = [
+    "evo-skills==2.0.0b23",
+    "evolution-lab==0.0.3.dev82",
+]
+dev = [
+    "pytest>=8.0",
+]

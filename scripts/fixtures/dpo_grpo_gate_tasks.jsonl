@@ -1,0 +1,20 @@
+{"prompt":"Compute (17 * 23) + 19. Reply with the integer only.","answer":"410"}
+{"prompt":"Compute (29 * 14) - 37. Reply with the integer only.","answer":"369"}
+{"prompt":"Compute (31 * 18) + 45. Reply with the integer only.","answer":"603"}
+{"prompt":"Compute (43 * 19) - 28. Reply with the integer only.","answer":"789"}
+{"prompt":"Compute (27 * 24) + 63. Reply with the integer only.","answer":"711"}
+{"prompt":"Compute (38 * 17) - 51. Reply with the integer only.","answer":"595"}
+{"prompt":"Compute (46 * 23) + 18. Reply with the integer only.","answer":"1076"}
+{"prompt":"Compute (53 * 19) - 44. Reply with the integer only.","answer":"963"}
+{"prompt":"Compute (64 * 17) + 29. Reply with the integer only.","answer":"1117"}
+{"prompt":"Compute (37 * 29) - 83. Reply with the integer only.","answer":"990"}
+{"prompt":"Compute (127 * 13) + 41. Reply with the integer only.","answer":"1692"}
+{"prompt":"Compute (143 * 17) - 59. Reply with the integer only.","answer":"2372"}
+{"prompt":"Compute (168 * 19) + 34. Reply with the integer only.","answer":"3226"}
+{"prompt":"Compute (215 * 14) - 77. Reply with the integer only.","answer":"2933"}
+{"prompt":"Compute ((37 * 19) + 25) mod 17. Reply with the integer only.","answer":"14"}
+{"prompt":"Compute ((48 * 23) + 11) mod 19. Reply with the integer only.","answer":"13"}
+{"prompt":"Compute ((59 * 17) - 14) mod 13. Reply with the integer only.","answer":"1"}
+{"prompt":"Compute (73 * 16) + 52. Reply with the integer only.","answer":"1220"}
+{"prompt":"Compute (84 * 19) - 67. Reply with the integer only.","answer":"1529"}
+{"prompt":"Compute (119 * 15) + 48. Reply with the integer only.","answer":"1833"}

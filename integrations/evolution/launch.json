@@ -1,0 +1,50 @@
+{
+  "schema": "lab-target-launch/3",
+  "reflector_probe": null,
+  "turn": {
+    "empty_answer": "target_failed"
+  },
+  "environment_ref": "lab:auto",
+  "agent": {
+    "module": "basalt_target",
+    "attribute": "build",
+    "import_root": "."
+  },
+  "program_paths": [
+    "basalt_target.py",
+    "receipt_credit.py",
+    "_contract_compat.py"
+  ],
+  "env": {
+    "BASALT_URL": "http://127.0.0.1:8080",
+    "BASALT_ENDPOINT": "pipeline",
+    "BASALT_TEMPERATURE": "0",
+    "BASALT_CACHE_KEY": "evolve-target",
+    "BASALT_TIMEOUT_SECONDS": "120"
+  },
+  "secret_names": [
+    "BASALT_API_KEY"
+  ],
+  "endpoint": {
+    "base_url": "lab:auto"
+  },
+  "identity": {
+    "target_id": "basalt-compose-target",
+    "contract_digest": "lab:auto",
+    "settings_hash": "lab:auto",
+    "runtime_ref_digest": "lab:auto",
+    "seed_mode": "none"
+  },
+  "policy": "campaign.manifest.json",
+  "limits": {
+    "max_instances": 1,
+    "max_concurrent_sessions": 1,
+    "max_input_bytes": 1048576,
+    "max_output_bytes": 65536
+  },
+  "startup_timeout_seconds": 30,
+  "stop_grace_seconds": 10,
+  "conformance": {
+    "kind": "core-session-public/1"
+  }
+}

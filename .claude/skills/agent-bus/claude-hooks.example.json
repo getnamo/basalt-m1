@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/basalt-bus-hook.sh\" \"${BASALT_AGENT:-claude}\" context",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/basalt-bus-hook.sh\" \"${BASALT_AGENT:-claude}\" wake",
+            "timeout": 43200,
+            "asyncRewake": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/basalt-bus-hook.sh\" \"${BASALT_AGENT:-claude}\" context",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/basalt-bus-hook.sh\" \"${BASALT_AGENT:-claude}\" block",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/basalt-bus-hook.sh\" \"${BASALT_AGENT:-claude}\" wake",
+            "timeout": 43200,
+            "asyncRewake": true
+          }
+        ]
+      }
+    ]
+  }
+}

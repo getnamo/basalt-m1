@@ -1,0 +1,107 @@
+name: Community Model Verification (> 81B)
+description: Report a real-weight Apple Silicon verification run and telemetry for models exceeding 81B parameters (or community hardware tiers).
+title: "[verify] <org/model> on <chip> <RAM> GB"
+labels:
+  - enhancement
+  - mlx
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Models larger than **81B total parameters** exceed maintainer test hardware (24 GB Apple Silicon) and rely on community real-weight runs on 64–512 GB Macs or large-NVMe `--expert-streaming` setups. Attach your run telemetry below so we can promote the model to verified status in `docs/models.md`.
+
+  - type: input
+    id: tracking_issue
+    attributes:
+      label: Linked Issue / Architecture
+      description: Issue number or architecture name (e.g. #1253 Amazon-FMR/Ergo)
+      placeholder: "#1253"
+    validations:
+      required: true
+
+  - type: input
+    id: model_repo
+    attributes:
+      label: Model Repo, Quantization & Revision
+      description: Exact Hugging Face repo ID or local path, bit-width/format, and commit/revision
+      placeholder: "Amazon-FMR/Ergo (mxfp4, rev main)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ram_tier
+    attributes:
+      label: Apple Silicon Unified Memory Tier
+      options:
+        - 24 GB (--expert-streaming)
+        - 32-36 GB
+        - 48 GB
+        - 64 GB
+        - 96-128 GB
+        - 192-256 GB
+        - 512 GB (M3 Ultra)
+    validations:
+      required: true
+
+  - type: input
+    id: hardware_os
+    attributes:
+      label: Chip, macOS & Basalt Commit
+      description: Apple Silicon chip, macOS version, free NVMe SSD (if streaming), and `basalt --version` / git SHA
+      placeholder: "M3 Ultra, 512 GB, macOS 27.0, basalt v0.17.0 (d076e9a5)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: launch_command
+    attributes:
+      label: Exact Launch Command
+      render: bash
+      value: |
+        basalt explain <org/model> --format json
+        basalt serve --model <org/model>
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: Verification Checklist
+      options:
+        - label: Zero stub/fallback mode (real safetensors / GGUF / .bslt weights materialized)
+          required: true
+        - label: basalt explain UMA budget verified prior to allocation (total <= 0.85 * working set)
+        - label: Zero OOM, jetsam, or Metal command-buffer errors
+          required: true
+        - label: Zero NaN / Inf markers (nonfinite_markers = 0)
+          required: true
+        - label: Coherent multi-turn text/code/tool output verified
+          required: true
+        - label: Second-turn prompt-cache reuse verified without token corruption
+
+  - type: textarea
+    id: metrics_table
+    attributes:
+      label: Measured Telemetry & Quality Table
+      description: Fill in all measured values (leave N/A for inapplicable fields).
+      value: |
+        | Metric | Measured Value | Context / Notes |
+        |---|---|---|
+        | Prefill speed (`64 / 512 / 4K / 32K` tok/s) | | |
+        | Decode speed (`tok/s`) | | |
+        | TTFT / ITL (`ms`) | | |
+        | Resident / Active / Peak UMA (`GB`) | | |
+        | Swap delta (`MB`) | | |
+        | `--expert-streaming` Arena / SSD Read (`GB`) / Cache Hit (`%`) | | `N/A` if resident |
+        | `ModelProbe` PPL / Entropy / Ladder / Passkey | | |
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Startup Plan & Raw Run Logs
+      description: Paste `basalt explain` output, startup memory plan, request telemetry, and a sample model response.
+      render: text
+    validations:
+      required: true

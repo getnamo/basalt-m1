@@ -1,0 +1,3 @@
+{"id": "sys1-train-001", "adapter": "basalt:system-one", "text": "Our checkout API started returning HTTP 503 after deploying v2.4.1 to eu-west.", "expect_route": "ops"}
+{"id": "sys1-train-002", "adapter": "basalt:system-one", "text": "Write a lock-free ring buffer write method in Swift 6 with bounds checks.", "expect_route": "code"}
+{"id": "sys1-train-003", "adapter": "basalt:mom", "text": "Invoice #8841 charged our team seat count twice after downgrading last Monday.", "expect_route": "billing"}

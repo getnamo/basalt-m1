@@ -1,0 +1,25 @@
+{
+  "basalt-agent-bus": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "~/.gemini/config/hooks/basalt-bus-agy-hook.py inject",
+        "timeout": 15
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "~/.gemini/config/hooks/basalt-bus-agy-hook.py inject",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "~/.gemini/config/hooks/basalt-bus-agy-hook.py stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

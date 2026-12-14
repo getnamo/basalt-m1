@@ -1,0 +1,159 @@
+{
+  "schema": "evolution-v2-manifest/15",
+  "seed_root": "seed",
+  "target": {
+    "base_url": "lab:auto",
+    "contract_digest": "lab:auto",
+    "max_response_bytes": 65536,
+    "seed_mode": "none",
+    "settings_hash": "lab:auto"
+  },
+  "artifacts": {
+    "dependency_paths": [],
+    "excludes": [],
+    "writable_paths": [
+      "skills/**",
+      "prompts/**"
+    ]
+  },
+  "role_visibility": {
+    "version": "role_visibility/1",
+    "readable_paths": [
+      "basalt.yaml"
+    ]
+  },
+  "campaign": {
+    "rounds": 4,
+    "attempts_per_round": 2,
+    "parallel_attempts": 1,
+    "evaluation": {
+      "repeats_per_question": 1
+    },
+    "round_stop": "first_accepted",
+    "baseline_refresh_after_rounds": 3,
+    "indeterminate": {
+      "target": {
+        "max_count": 10,
+        "max_rate": "0.25"
+      },
+      "environment": {
+        "max_count": 5,
+        "max_rate": "0.1"
+      },
+      "scorer": {
+        "max_count": 5,
+        "max_rate": "0.1"
+      },
+      "rollout": {
+        "max_count": 10,
+        "max_rate": "0.25"
+      }
+    },
+    "budget": {
+      "max_turns": 1,
+      "timeout_seconds": 120,
+      "max_failed_turns": 1
+    },
+    "call_retries": {
+      "max_attempts": 3,
+      "turn_max_attempts": 2
+    },
+    "max_concurrency": 1,
+    "max_scorer_concurrency": 2,
+    "metric": {
+      "primary": "score"
+    },
+    "random_seed": 42,
+    "editor_timeout_seconds": 120,
+    "editor_context": null,
+    "reflection_timeout_seconds": 120,
+    "gate": {
+      "mode": "statistical",
+      "stability": "stable",
+      "focus": {
+        "confidence": 0.9,
+        "margin": 0
+      },
+      "causal": {
+        "confidence": 0.9,
+        "tolerance": "measured_noise"
+      },
+      "provenance": {
+        "kind": "reported"
+      },
+      "fresh_parent": false,
+      "global": "point"
+    },
+    "attempt_feedback": "sequential",
+    "sample_retries": 3
+  },
+  "environment": {
+    "kind": "static",
+    "input_text_key": "text"
+  },
+  "scorer": {
+    "argv": [
+      "lab:auto",
+      "score.py"
+    ],
+    "cwd": "scorer",
+    "timeout_seconds": 30,
+    "dependency_paths": [],
+    "allowed_env": [],
+    "metric_contract": {
+      "version": "metric_contract/1",
+      "kind": "pointwise",
+      "target_fields": [
+        {
+          "event": "assistant_message",
+          "pointer": "/content",
+          "value": "nonempty_string"
+        }
+      ]
+    }
+  },
+  "editor": {
+    "kind": "chat",
+    "model": "default",
+    "base_url": "http://127.0.0.1:8081/v1",
+    "api_key_env": "BASALT_EDITOR_API_KEY",
+    "max_output_tokens": 4096
+  },
+  "grouper": {
+    "kind": "fields",
+    "features": [
+      {
+        "name": "failed_criteria",
+        "source": "observation",
+        "path": "/failed_criteria",
+        "description": "Failed criteria."
+      },
+      {
+        "name": "terminal",
+        "source": "observation",
+        "path": "/terminal",
+        "description": "Terminal observation status."
+      }
+    ]
+  },
+  "reflector": {
+    "kind": "chat",
+    "model": "default",
+    "base_url": "http://127.0.0.1:8081/v1",
+    "api_key_env": "BASALT_REFLECTOR_API_KEY",
+    "environment_docs": null,
+    "probe": null,
+    "max_consecutive_failures": 5,
+    "selection": {
+      "focus_cases": 16,
+      "representatives_per_case": 2,
+      "context_page_size": 32
+    },
+    "families": {
+      "kind": "none"
+    }
+  },
+  "corpus": {
+    "path": "splits/train.jsonl"
+  }
+}
