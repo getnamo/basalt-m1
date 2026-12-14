@@ -58,6 +58,7 @@ extension ExpertStore {
             let cap = modules[state.entry].table.capacity
             let numExperts = layouts[state.entry].numExperts
             guard cap > 0, numExperts > 0, modules[state.entry].table.residents.isEmpty else { continue }
+            if let arena = state.arena { loadRequests += arena.warm(self, ranked: nil) }
             let ranked = Array(0 ..< min(cap, numExperts))
             for member in state.modules {
                 let loads = modules[member].table.fillEmpty(ranked)

@@ -16,7 +16,7 @@ enum Qwen4MoeWave12Fixtures {
             .write(to: directory.appending(component: "tokenizer.json"))
     }
 
-    static func writeMACaQQwen4MoeFixture(from model: Qwen4ExpModel, to directory: URL) throws {
+    static func writeMACaQQwen4MoeFixture(from model: Qwen4ExpModel, to directory: URL, packExperts: Bool = false) throws {
         try writeMinimalTokenizer(to: directory)
         var tensors = Dictionary(uniqueKeysWithValues: model.parameters().flattened())
         eval(Array(tensors.values))
@@ -44,6 +44,7 @@ enum Qwen4MoeWave12Fixtures {
             tensors["\(pleBase).\(h).biases"] = pb
             quantEntries["\(pleBase).\(h)"] = ["bits": 4, "group_size": 64, "mode": "affine"]
         }
+        let experts = packExperts ? quantizeExperts(&tensors, spec: spec) : []
         eval(Array(tensors.values))
         try MLX.save(arrays: tensors, url: directory.appending(component: "model.safetensors"))
 
@@ -53,7 +54,8 @@ enum Qwen4MoeWave12Fixtures {
         let specDict: [String: Any] = [
             "bits": spec.bits, "group_size": spec.groupSize, "mode": spec.mode, "hadamard_block": spec.hadamardBlock,
         ]
-        cfgObj[MACaQNativeLoader.configKey] = ["version": 1, "alpha": 0.5, "modules": [targetKey: specDict]]
+        let modules = Dictionary(uniqueKeysWithValues: ([targetKey] + experts).map { ($0, specDict) })
+        cfgObj[MACaQNativeLoader.configKey] = ["version": 1, "alpha": 0.5, "modules": modules]
         try JSONSerialization.data(withJSONObject: cfgObj, options: [.sortedKeys])
             .write(to: directory.appending(component: "config.json"))
     }

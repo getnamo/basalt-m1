@@ -62,6 +62,12 @@ final class MACaQStreamedSwitchLinear: SwitchLinear, UntracedModule {
                 StreamedSwitchLinear.emptyOutputShape(x: x, indices: indices, outputDims: layout.dimensions.output),
                 dtype: x.dtype)
         }
+        let group = store.groups[store.groupIndex(module: module)]
+        if let route = group.decodeRoute, route.indices === indices {
+            let result = project(route.projection(module: module, x: x), macaq: macaq, route: route)
+            if module == group.entry { route.demand?.up = result }
+            return result
+        }
         let needsOrig = sharedPreScale?.ndim == 2 && layout.macaq?.preScale == nil
         let input = StreamedForwardInput(
             module: module,
@@ -76,7 +82,7 @@ final class MACaQStreamedSwitchLinear: SwitchLinear, UntracedModule {
         }
     }
 
-    private func project(_ call: StreamedProjectCall, macaq: MACaQExpertLayout) -> MLXArray {
+    private func project(_ call: StreamedProjectCall, macaq: MACaQExpertLayout, route: Qwen4DecodeRoute? = nil) -> MLXArray {
         let layout = store.layouts[module]
         guard let quant = layout.quantization, let scales = call.experts.scales else {
             return MLXArray.zeros(
@@ -88,8 +94,15 @@ final class MACaQStreamedSwitchLinear: SwitchLinear, UntracedModule {
         let usesResidentPerExpertPre = call.experts.preScale == nil && preScale.ndim == 2
         let hadamardIndices = (usesResidentPerExpertPre ? call.expertIndices : nil) ?? call.slotIndices
         let hadamardExperts = usesResidentPerExpertPre ? layout.numExperts : call.experts.weight.dim(0)
-        let rotated = MACaQFusedKernels.switchBlockHadamard(
-            input, indices: hadamardIndices, preScale: preScale, blockSize: macaq.hadamardBlock, numExperts: hadamardExperts)
+        let direct = Qwen4DecodeMetal.enabled && usesResidentPerExpertPre && call.expertIndices != nil
+            && hadamardExperts == 256 && macaq.hadamardBlock == 64
+        let rotated = (direct ? Qwen4DecodeMetal.rotate(input, ids: hadamardIndices, pre: preScale) : nil)
+            ?? MACaQFusedKernels.switchBlockHadamard(
+                input, indices: hadamardIndices, preScale: preScale, blockSize: macaq.hadamardBlock, numExperts: hadamardExperts)
+        if let route, usesResidentPerExpertPre, call.expertIndices != nil {
+            if layout.path.hasSuffix(".up_proj") { route.scheduleRotation(rotated, up: true) }
+            if layout.path.hasSuffix(".gate_proj") { route.scheduleRotation(rotated, up: false) }
+        }
         let config = StreamQuantConfig(groupSize: quant.groupSize, bits: quant.bits, mode: quant.mode, sorted: call.sorted)
         var result = dispatchMatmul(rotated, indices: call.slotIndices, experts: call.experts, scales: scales, config: config)
         if let bias = call.experts.bias {

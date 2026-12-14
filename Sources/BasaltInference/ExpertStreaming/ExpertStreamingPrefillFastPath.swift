@@ -87,6 +87,30 @@ private struct OverflowPartition {
 }
 
 extension ExpertStore {
+    func mapRouted(module: Int, _ routed: [Int], ids: [Int], slots: [Int]?) -> [UInt32] {
+        modules[module].mapRouted(routed, ids: ids, slots: slots)
+    }
+
+    func slotArrays(module: Int, needed: [Int]? = nil) -> ExpertArrays? {
+        guard let base = modules[module].arrays else { return nil }
+        if let arena = groups[groupIndex(module: module)].arena {
+            let selected = needed.map { Set($0) }
+            let ids = modules[module].table.expertIn.map { id -> Int? in
+                guard let id, selected?.contains(id) != false else { return nil }
+                return id
+            }
+            return arena.gather(self, module: module, ids: ids)
+        }
+        if modules[module].indexedByExpert {
+            return base.taking(modules[module].table.expertIn.map { $0 ?? 0 })
+        }
+        let scales = modules[module].slotGlobalScales
+        guard !scales.isEmpty else { return base }
+        return ExpertArrays(
+            weight: base.weight, scales: base.scales, biases: base.biases, bias: base.bias,
+            globalScale: MLXArray(scales, [scales.count]).asType(.float32), preScale: base.preScale, levels: base.levels, codebook: base.codebook)
+    }
+
     func stepRouted(
         module: Int,
         x: MLXArray,
@@ -108,6 +132,7 @@ extension ExpertStore {
         }
         let routed = computeEntryStep(state: state, x: x, indices: indices, sortedIndices: sortedIndices)
         let ids = Array(Set(routed)).sorted()
+        if !state.singleToken { state.arena?.prefill(self, state: state, ids: ids) }
         state.cachedStep = state.modules.count > 1 ? ExpertStepMemo(indicesID: idxID, routed: routed, ids: ids) : nil
         return (routed, ids)
     }
@@ -133,13 +158,13 @@ extension ExpertStore {
         let state = groups[groupIndex(module: input.module)]
         defer { if input.module == state.exit { state.cachedSort = nil } }
         let output: MLXArray
-        if let slots = slots(module: input.module, ids), let arrays = slotArrays(module: input.module) {
-            let mapped = mapRouted(module: input.module, routed, ids: ids, slots: slots)
+        if let rows = projectionRows(module: input.module, ids: ids, sorted: sorted) {
+            let mapped = mapRouted(module: input.module, routed, ids: ids, slots: rows.slots)
             let origExperts = input.needsOriginalExpertIndices ? routed.map(UInt32.init) : nil
             output = dispatchWithOptionalSlotSort(SlotSortCall(
                 x: input.x,
                 indicesShape: input.indices.shape,
-                arrays: arrays,
+                arrays: rows.arrays,
                 mappedSlots: mapped,
                 origExperts: origExperts,
                 sorted: sorted,
@@ -153,15 +178,33 @@ extension ExpertStore {
         return output
     }
 
+    private func projectionRows(module: Int, ids: [Int], sorted: Bool) -> (slots: [Int], arrays: ExpertArrays)? {
+        guard let logical = slots(module: module, ids) else { return nil }
+        if !sorted, let source = modules[module].arrays {
+            if modules[module].indexedByExpert { return (ids, source) }
+            if let arena = groups[groupIndex(module: module)].arena {
+                let rows = ids.compactMap { arena.table.slot(of: $0) }
+                if rows.count == ids.count { return (rows, source) }
+            }
+        }
+        guard let arrays = slotArrays(module: module, needed: ids) else { return nil }
+        return (logical, arrays)
+    }
+
     func loadSlotDemand(
         state: LayerState,
         module: Int,
         entryLoads: [ExpertSlotTable.Load],
         siblingLoads: [(module: Int, loads: [ExpertSlotTable.Load])]
     ) {
+        guard state.arena == nil, !modules[module].indexedByExpert else { return }
         let allLoads = [(module: module, loads: entryLoads)] + siblingLoads
         guard !allLoads.allSatisfy(\.loads.isEmpty) else { return }
         if loadDemandFromPack(group: state.group, loadsByModule: allLoads) { return }
+        if module == state.entry, state.singleToken, let route = state.decodeRoute, route.pending, let demand = route.demand {
+            demand.start(store: self, state: state, batches: allLoads)
+            return
+        }
         let overlapSiblings = module == state.entry && !state.singleToken && !siblingLoads.isEmpty
         if !overlapSiblings {
             let loadRequests = allLoads.flatMap { requests(module: $0.module, $0.loads) }
@@ -180,7 +223,7 @@ private extension ExpertStore {
         let input = batch.input
         let cap = modules[input.module].table.capacity
         guard cap > 0, input.x.ndim == 3, input.indices.ndim == 1, input.x.dim(0) == batch.routed.count,
-              !batch.routed.isEmpty, let arrays = slotArrays(module: input.module) else {
+              !batch.routed.isEmpty, let arrays = slotArrays(module: input.module, needed: batch.ids) else {
             return dispatchFullOverflowRead(batch: batch, projector: projector)
         }
         let split = partitionOverflow(module: input.module, routed: batch.routed)

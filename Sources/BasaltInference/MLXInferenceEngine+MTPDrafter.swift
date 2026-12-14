@@ -187,8 +187,10 @@ extension MLXInferenceEngine {
         return await useMTPDrafter(in: loaded) { context in
             if context.model is Qwen4ExpModel, ExpertStreamingLoader.isStreamingModel(context.model) {
                 if ProcessInfo.processInfo.physicalMemory < 96 * 1_073_741_824 {
-                    logger.warn("--mtp is off while streaming \(modelPath) below 96 GB so RAM goes to the expert arena; decoding stays plain")
-                    return nil
+                    // Experiment override: the 96 GB gate reserves RAM for the expert arena, but the
+                    // capped block-3 drafter may still win on acceptance. Warn and proceed; the arena
+                    // planner sees the drafter reserve via MTPAssistantPlan when it is accounted for.
+                    logger.warn("--mtp: streaming \(modelPath) below 96 GB — drafter RAM may shrink the expert arena (experiment override, was: decoding stays plain)")
                 }
             }
             if Gemma4AssistantDrafter.drafts(for: context.model), ExpertStreamingLoader.store(in: context.model) != nil {

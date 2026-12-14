@@ -196,7 +196,13 @@ package final class Qwen4GatedDeltaNet: Module {
                 gdnCache.resetCheckpoints(savingCurrent: false)
             }
         }
-        let out = forwardStep(x, cache: cache, mask: mask, useKernel: useKernel, layerIdx: layerIdx, probe: probe)
+        let out: MLXArray
+        if Qwen4Dispatch.enabled, mask == nil, probe == nil, useKernel != false, let cache = cache as? Qwen4GDNCache,
+           let projected = decodeDelta(x, cache: cache) {
+            out = projected
+        } else {
+            out = forwardStep(x, cache: cache, mask: mask, useKernel: useKernel, layerIdx: layerIdx, probe: probe)
+        }
         if let gdnCache = cache as? Qwen4GDNCache, steps == 1 {
             gdnCache.pushCheckpoint()
         }

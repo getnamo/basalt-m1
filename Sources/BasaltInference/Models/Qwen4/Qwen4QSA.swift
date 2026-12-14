@@ -30,6 +30,8 @@ public final class Qwen4QSACache: KVCache, Qwen4PLEHistoryCache {
         self.kv = KVCacheSimple()
     }
 
+    var attentionStorage: [MLXArray] { kv.innerState() }
+
     public func innerState() -> [MLXArray] {
         kv.innerState() + [compressedKeys, tailKeys, tailCos, tailSin].compactMap { $0 }
     }
@@ -167,6 +169,11 @@ public final class Qwen4QSACache: KVCache, Qwen4PLEHistoryCache {
     ) -> MLXArray? {
         if let baseCheckpoint = checkpoints.last, !checkpoints.isEmpty {
             let steps = keys.dim(1)
+            if steps == 1 && Qwen4AttentionDecode.enabled {
+                let result = appendIndexerChunk(keys: keys, cos: cos, sin: sin, compressBlock: compressBlock)
+                pushCheckpoint(at: baseCheckpoint.offset + 1)
+                return result
+            }
             for idx in 0 ..< steps {
                 let kSlice = keys[0..., idx ..< (idx + 1), 0...]
                 let cSlice = cos[0..., idx ..< (idx + 1), 0...]
@@ -181,6 +188,19 @@ public final class Qwen4QSACache: KVCache, Qwen4PLEHistoryCache {
 }
 
 extension Qwen4QSACache {
+    func appendDecodeGroup(_ key: MLXArray, norm: Qwen4RMSNorm) -> MLXArray? {
+        guard Qwen4IndexSelection.supportsCompression(key, norm: norm), compressRatio == 4,
+              let tail = tailKeys, tail.shape == [1, 3, 128], tail.dtype == key.dtype,
+              let cos = tailCos, cos.shape == [1, 3, 64], cos.dtype == key.dtype,
+              let sin = tailSin, sin.shape == cos.shape, sin.dtype == key.dtype else { return nil }
+        let group = Qwen4IndexSelection.compress(tail, key, norm.weight, cos, sin)
+        let result = compressedKeys.map { concatenated([$0, group], axis: 1) } ?? group
+        compressedKeys = result
+        (tailKeys, tailCos, tailSin) = (nil, nil, nil)
+        if let last = checkpoints.last { pushCheckpoint(at: last.offset + 1) }
+        return result
+    }
+
     private func appendIndexerChunk(
         keys: MLXArray,
         cos: MLXArray,
@@ -289,6 +309,20 @@ package final class Qwen4QSAIndexer: Module {
         return .array(boolMask)
     }
 
+    func decodeMask(
+        queries: MLXArray, keys: MLXArray, cos: MLXArray, sin: MLXArray, cache: Qwen4QSACache
+    ) -> MLXFast.ScaledDotProductAttentionMaskMode {
+        let compressed = cache.appendDecodeGroup(keys, norm: kLayerNorm)
+            ?? compressedBlocks(kRaw: keys, cos: cos, sin: sin, batch: 1, cache: cache)
+        guard cache.offset > tokenBudget + compressRatio - 1, let compressed else { return .none }
+        if tokenBudget == 2048, compressRatio == 4,
+           let mask = Qwen4IndexSelection.select(queries, keys: compressed, length: cache.offset) {
+            return .array(mask)
+        }
+        return .array(sparseMask(
+            queries: queries, compressedKeys: compressed, pastOffset: cache.offset - 1, kvLength: cache.offset))
+    }
+
     private func compressedBlocks(
         kRaw: MLXArray,
         cos: MLXArray,
@@ -340,6 +374,11 @@ package final class Qwen4QSAIndexer: Module {
         )
         let scores = maximum(rawScores, 0).sum(axis: -2) * scale
 
+        if Qwen4DecodeMask.enabled, !training, b == 1, s == 1, compressRatio == 4, tokenBudget == 2048,
+           kvLength == pastOffset + 1, kvLength <= 16384, gTotal == kvLength / 4, gTotal >= 512,
+           Device.defaultDevice() == .gpu {
+            return Qwen4DecodeMask.mask(scores: scores, length: kvLength)
+        }
         let linds = MLXArray(Int32(pastOffset) ..< Int32(pastOffset + s)).reshaped(1, s, 1)
         let queryCounts = linds + 1
         let completeGroups = MLX.floorDivide(queryCounts, Int32(compressRatio))
@@ -410,6 +449,16 @@ package final class Qwen4Attention: Module {
         cache: KVCache?,
         layerIdx: Int = 0,
         probe: (any ForwardProbe)? = nil
+    ) -> MLXArray {
+        if Qwen4AttentionDecode.enabled, probe == nil, let cache = cache as? Qwen4QSACache,
+           let result = decodeAttention(hiddenStates, cos: cos, sin: sin, cache: cache) {
+            return result
+        }
+        return standardAttention(hiddenStates, cos: cos, sin: sin, cache: cache, layerIdx: layerIdx, probe: probe)
+    }
+
+    private func standardAttention(
+        _ hiddenStates: MLXArray, cos: MLXArray, sin: MLXArray, cache: KVCache?, layerIdx: Int, probe: (any ForwardProbe)?
     ) -> MLXArray {
         let b = hiddenStates.dim(0)
         let s = hiddenStates.dim(1)

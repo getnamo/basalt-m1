@@ -89,6 +89,7 @@ package final class Qwen4GatedResidual: Module {
     }
 
     package func mix(_ hyperInput: MLXArray) -> (mixed: MLXArray, injectionWeights: MLXArray?) {
+        if Qwen4DecodeMetal.enabled, let result = decodeMix(hyperInput) { return result }
         let b = hyperInput.dim(0)
         let s = hyperInput.dim(1)
         let normed = hcNorm(hyperInput)

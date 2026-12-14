@@ -12,6 +12,12 @@ extension MetalKernelBenchRunner {
         var rows: [MetalKernelBenchRow] = []
         rows.append(benchMACaQWHT(profile: profile, width: denseN, spec: denseSpec))
         Memory.clearCache()
+        rows.append(contentsOf: benchMACaQExpertGather(profile: profile, spec: matmulSpec))
+        Memory.clearCache()
+        rows.append(contentsOf: benchMACaQDenseLinear(profile: profile, spec: matmulSpec))
+        Memory.clearCache()
+        rows.append(contentsOf: benchMACaQDenseEngineMix(profile: profile, spec: matmulSpec))
+        Memory.clearCache()
         rows.append(benchLearnedLevels(k: denseN, n: denseN, spec: denseSpec))
         Memory.clearCache()
         rows.append(benchE8P(k: denseN, n: denseN, spec: denseSpec))

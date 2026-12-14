@@ -6,6 +6,8 @@ import MLXLMCommon
 import MLXNN
 
 package final class Qwen4ExpSparseMoeBlock: Module, UnaryLayer {
+    var overlapStreaming = false
+    var decodeRoute: Qwen4DecodeRoute?
     let topK: Int
     let normTopkProb: Bool
 
@@ -53,13 +55,10 @@ package final class Qwen4ExpSparseMoeBlock: Module, UnaryLayer {
             (indices, weights) = (r.indices, r.weights)
         }
         probe?.routerTopK(layer: layerIdx, indices: indices, gates: weights)
-        let expertOut = switchMLP(x, indices)
-        let sharedOut = sharedExpert?(x)
-        let sharedGateLogit = sharedOut != nil ? sharedExpertGate?(x) : nil
-        if !training,
-           let fused = Qwen4FusedOps.moeReduceAddSharedGPU(
-               expertOut: expertOut, weights: weights, sharedOut: sharedOut, sharedGate: sharedGateLogit
-           ) {
+        let (expertOut, sharedOut, sharedGateLogit) = projectExperts(x, indices: indices, weights: weights, probe: probe)
+        if !training, let fused = Qwen4FusedOps.moeReduceAddSharedGPU(
+            expertOut: expertOut, weights: weights, sharedOut: sharedOut, sharedGate: sharedGateLogit
+        ) {
             return fused
         }
         let out = (expertOut.asType(.float32) * weights.expandedDimensions(axis: -1)).sum(axis: -2).asType(x.dtype)
@@ -137,7 +136,8 @@ package final class Qwen4ExpDecoderLayer: Module {
         sin: MLXArray,
         tokenIds: MLXArray?,
         cache: KVCache?,
-        probe: (any ForwardProbe)? = nil
+        probe: (any ForwardProbe)? = nil,
+        previous: Qwen4DecodeRoute? = nil
     ) -> MLXArray {
         if let engramPLE = ple as? Qwen4MoePLEBlock,
            let tokenIds,
@@ -168,6 +168,7 @@ package final class Qwen4ExpDecoderLayer: Module {
             sublayerOutput: attnOut,
             injectionWeights: attnMix.injectionWeights!
         )
+        previous?.finish()
         return applyMLP(afterAttn, probe: probe)
     }
 
@@ -185,6 +186,9 @@ package final class Qwen4ExpDecoderLayer: Module {
     }
 
     private func applyMLP(_ afterAttn: MLXArray, probe: (any ForwardProbe)?) -> MLXArray {
+        if probe == nil, !training, afterAttn.dim(1) == 1, (mlp as? Qwen4ExpSparseMoeBlock)?.overlapStreaming == true {
+            asyncEval(afterAttn)
+        }
         let mlpMix = mlpHyperConnection.mix(afterAttn)
         let mlpOut = Qwen4ForwardProbe.forwardMLP(mlp, input: mlpMix.mixed, layerIdx: layerIdx, probe: probe)
         return Qwen4GatedResidual.combine(
@@ -333,13 +337,7 @@ public final class Qwen4ExpTextModel: Module {
                 )
             )
         } else {
-            for (index, layer) in layers.enumerated() {
-                let layerCache = cache.flatMap { index < $0.count ? $0[index] : nil }
-                hyper = layer(hyper, cos: cos, sin: sin, tokenIds: pleInputIds, cache: layerCache, probe: probe)
-                if let probe {
-                    hyper = probe.residual(layer: index, hyper)
-                }
-            }
+            hyper = streamedLayers(hyper, cos: cos, sin: sin, tokenIds: pleInputIds, cache: cache, probe: probe)
         }
         if let legacyPLECache, let pleInputIds, configuration.pleNGramSize > 1 {
             let limit = configuration.pleNGramSize - 1 + Qwen4GDNCache.maximumRewind

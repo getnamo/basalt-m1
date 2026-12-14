@@ -81,7 +81,7 @@ public struct ExpertSlotTable: Sendable, Equatable {
 
     public let capacity: Int
     private var slotOf: [Int: Int] = [:]
-    private var expertIn: [Int?]
+    package private(set) var expertIn: [Int?]
     private var lastUse: [Int]
     private var lastDemandStep: [Int]
     private var prefetched: Set<Int> = []

@@ -75,6 +75,7 @@ struct ExpertArrays {
 }
 
 struct ModuleSlots: ~Copyable {
+    var indexedByExpert = false
     var table: ExpertSlotTable
     var buffers: UniqueArray<SlotBuffer>
     let arrays: ExpertArrays?
@@ -174,6 +175,8 @@ final class LayerState {
     var packFlight: PackPrefetchFlight?
     var cachedStep: ExpertStepMemo?
     var cachedSort: SlotSortPlan?
+    var arena: Qwen4Arena?
+    weak var decodeRoute: Qwen4DecodeRoute?
 
     init(group: Int, parent: String, modules: [Int], layouts: [ExpertLayout]) {
         self.group = group
@@ -213,7 +216,7 @@ final class ExpertStore {
     var modules: UniqueArray<ModuleSlots>
     let groups: [LayerState]
     private let groupOfModule: [Int]
-    fileprivate var hasPrefill = false
+    private(set) var hasPrefill = false
     var warmStart = true
     var skipsNextWarmStart = false
     var nextLayerPrefetch = true
@@ -241,6 +244,7 @@ final class ExpertStore {
 
     func configureSlots(capacity newCapacity: ByteCount, budget: ExpertCacheBudgetPlan? = nil) throws(BasaltError) {
         drainAllInFlight()
+        for state in groups { state.arena = nil }
         capacity = newCapacity
         budgetPlan = budget
         modules = try Self.makeModules(layouts: layouts, capacity: newCapacity)
@@ -255,9 +259,7 @@ final class ExpertStore {
         return builtModules
     }
 
-    deinit {
-        drainAllInFlight()
-    }
+    deinit { drainAllInFlight() }
 
     var expertBytes: ByteCount { layouts.reduce(.zero) { $0 + $1.totalBytes } }
     var slotBytes: ByteCount {
@@ -265,13 +267,13 @@ final class ExpertStore {
         for index in 0 ..< modules.count { total += Int64(modules[index].slotBytes) }
         return ByteCount(total)
     }
-    var reserve: ByteCount { capacity + (layouts.map(\.totalBytes).max() ?? .zero) * 3 }
+    var reserve: ByteCount { max(capacity, slotBytes) + (layouts.map(\.totalBytes).max() ?? .zero) * 3 }
     var unclaimedReserve: ByteCount { max(.zero, reserve - slotBytes) }
     var expertCountsByLayer: [Int: Int] {
         Dictionary(groups.map { ($0.layer, layouts[$0.entry].numExperts) }, uniquingKeysWith: { first, _ in first })
     }
 
-    func attachRouters(in model: Module) {
+    func attachRouters(in model: Module, overlapQwen4: Bool = Qwen4ExpSparseMoeBlock.overlapRequested, deferQwen4: Bool = Qwen4DecodeRoute.requested) {
         let moduleMap = Dictionary(model.namedModules(), uniquingKeysWith: { first, _ in first })
         let parameterMap = Dictionary(model.parameters().flattened(), uniquingKeysWith: { first, _ in first })
         for state in groups {
@@ -288,9 +290,17 @@ final class ExpertStore {
                 (state.router, state.normWeight) = (nil, nil)
                 continue
             }
+            if let moe = moduleMap[moePath] as? Qwen4ExpSparseMoeBlock {
+                moe.configureRoute(store: self, state: state, overlap: overlapQwen4, deferred: deferQwen4)
+                if moe.overlapStreaming {
+                    (state.router, state.normWeight) = (nil, nil)
+                    continue
+                }
+            }
             let resolved = LayerRouter.resolve(parent: state.parent, modules: moduleMap, parameters: parameterMap)
             (state.router, state.normWeight) = (resolved.router, resolved.normWeight)
         }
+        configureQwen4Arena()
     }
 
     func groupIndex(module: Int) -> Int { groupOfModule[module] }
@@ -298,15 +308,6 @@ final class ExpertStore {
     func resetStats() {
         drainAllInFlight()
         stats = ExpertCacheStats()
-    }
-
-    func slotArrays(module: Int) -> ExpertArrays? {
-        guard let base = modules[module].arrays else { return nil }
-        let scales = modules[module].slotGlobalScales
-        guard !scales.isEmpty else { return base }
-        return ExpertArrays(
-            weight: base.weight, scales: base.scales, biases: base.biases, bias: base.bias,
-            globalScale: MLXArray(scales, [scales.count]).asType(.float32), preScale: base.preScale, levels: base.levels, codebook: base.codebook)
     }
 
     func step(module: Int, x: MLXArray, indices: MLXArray, sortedIndices: Bool = false) -> [Int] {
@@ -327,16 +328,20 @@ final class ExpertStore {
             return routed
         }
         let pred = predictionArray(from: state, x: x, topK: indices.dim(-1))
-        if let pred { eval(indices, pred) } else { eval(indices) }
-        let routed = indices.asType(.int32).asArray(Int32.self).map(Int.init)
+        if let pred { eval(indices, pred) } else if state.decodeRoute?.submitted(indices) != true { eval(indices) }
+        let routed = state.decodeRoute?.readIDs(indices) ?? indices.asType(.int32).asArray(Int32.self).map(Int.init)
         let predicted = pred?.asArray(Int32.self).map(Int.init) ?? []
         if hasPrefill { warmFromPrefill() }
+        recordDecode(state, routed: routed)
+        if !predicted.isEmpty { startPrefetch(group: state.group + 1, predicted: predicted) }
+        return routed
+    }
+
+    func recordDecode(_ state: LayerState, routed: [Int]) {
         finishInFlight(state)
         routing.record(module: state.layer, routed)
         observeDecode(group: state.group, routed: routed)
         observePrediction(on: state, actual: routed)
-        if !predicted.isEmpty { startPrefetch(group: state.group + 1, predicted: predicted) }
-        return routed
     }
 
     func finishInFlight(_ state: LayerState) {
@@ -389,6 +394,7 @@ extension ExpertStore {
             defer { state.prefillCounts.removeAll(keepingCapacity: true) }
             guard warmStart, !skipping, !state.prefillCounts.isEmpty else { continue }
             let ranked = state.prefillCounts.sorted { ($0.value, -$0.key) > ($1.value, -$1.key) }.map(\.key)
+            if let arena = state.arena { loadRequests += arena.warm(self, ranked: ranked) }
             for member in state.modules {
                 let placement = modules[member].table.warm(ranked)
                 loadRequests += requests(module: member, placement.loads)
@@ -448,12 +454,14 @@ extension ExpertStore {
     func drainAllInFlight() {
         for state in groups {
             finishInFlight(state)
+            state.decodeRoute?.demand?.discard()
             state.cachedStep = nil
             state.lastPredicted.removeAll(keepingCapacity: true)
         }
     }
 
-    func requests(module: Int, _ loads: [ExpertSlotTable.Load]) -> [ExpertReader.Request] {
+    func requests(module: Int, _ loads: [ExpertSlotTable.Load], physical: Bool = false) -> [ExpertReader.Request] {
+        guard !modules[module].indexedByExpert, physical || groups[groupOfModule[module]].arena == nil else { return [] }
         var batch: [ExpertReader.Request] = []
         stats.bytesRead += modules[module].appendRequests(for: loads, files: files, into: &batch)
         return batch
@@ -461,13 +469,13 @@ extension ExpertStore {
 }
 
 extension ExpertStore {
-    func mapRouted(module: Int, _ routed: [Int], ids: [Int], slots: [Int]?) -> [UInt32] {
-        modules[module].mapRouted(routed, ids: ids, slots: slots)
-    }
-
-    func read(module: Int, _ ids: [Int]) -> ExpertArrays {
-        stats.misses += ids.count
-        stats.evictions += ids.count
+    func read(module: Int, _ ids: [Int], physical: Bool = false) -> ExpertArrays {
+        if !physical {
+            stats.misses += ids.count
+            stats.evictions += ids.count
+            if modules[module].indexedByExpert { return modules[module].arrays!.taking(ids) }
+            if let arena = groups[groupOfModule[module]].arena { return arena.gather(self, module: module, ids: ids) }
+        }
         let layout = layouts[module]
         let tensors = layout.slotTensors
         let pointers = tensors.map { tensor in
